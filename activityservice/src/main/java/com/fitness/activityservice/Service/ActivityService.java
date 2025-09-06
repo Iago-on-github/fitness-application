@@ -35,15 +35,15 @@ public class ActivityService {
     public ActivityResponse trackActivity(ActivityRequest request) {
         Activity activity = new Activity();
 
-        boolean isUserValid = userValidationService.validateUser(request.userId());
-        if (!isUserValid) throw new RuntimeException("Invalid User: " + request.userId());
+        boolean isUserValid = userValidationService.validateUser(request.getUserId());
+        if (!isUserValid) throw new RuntimeException("Invalid User: " + request.getUserId());
 
-        activity.setUserId(request.userId());
-        activity.setActivityType(request.activityType());
-        activity.setDuration(request.duration());
-        activity.setCaloriesBurned(request.caloriesBurned());
-        activity.setStartTime(request.startTime());
-        activity.setAddtionalMetrics(request.additionalMetrics());
+        activity.setUserId(request.getUserId());
+        activity.setActivityType(request.getActivityType());
+        activity.setDuration(request.getDuration());
+        activity.setCaloriesBurned(request.getCaloriesBurned());
+        activity.setStartTime(request.getStartTime());
+        activity.setAddtionalMetrics(request.getAdditionalMetrics());
 
         Activity savedActivity = activityRepository.save(activity);
 

@@ -23,38 +23,38 @@ public class KeycloakUserSyncFilter implements WebFilter {
         this.userService = userService;
     }
 
+    @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String token = exchange.getRequest().getHeaders().getFirst("Authorization");
         String userId = exchange.getRequest().getHeaders().getFirst("X-User-ID");
         RegisterRequest registerRequest = getUserDetails(token);
 
-        if (userId == null) {
+        if (userId == null && registerRequest != null) {
             userId = registerRequest.getKeycloakId();
         }
 
         if (userId != null && token != null) {
             String finalUserId = userId;
-            return userService.validateUser(userId)
-                    .flatMap(exist -> {
-                        if (!exist) {
-                            if (registerRequest != null) {
-                                return userService.registerUser(registerRequest)
-                                        .then(Mono.empty());
-                            } else {
-                                return Mono.empty();
-                            }
+            Mono<Void> syncUserMono = userService.validateUser(userId)
+                    .flatMap(exists -> {
+                        if (!exists) {
+                            log.info("User not found, registering new user with ID: {}", finalUserId);
+                            return userService.registerUser(registerRequest)
+                                    .then(Mono.empty()); // Retorna Mono<Void> para o fluxo
                         } else {
-                            log.info("User already exist, Skipping sync");
+                            log.info("User already exists, skipping sync for ID: {}", finalUserId);
                             return Mono.empty();
                         }
-                    })
-                    .then(Mono.defer(() -> {
-                        ServerHttpRequest mutatededRequest = exchange.getRequest().mutate()
-                                .header("X-User-ID", finalUserId)
-                                .build();
-                        return chain.filter(exchange.mutate().request(mutatededRequest).build());
-                    }));
+                    });
+
+            return syncUserMono.then(Mono.defer(() -> {
+                ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
+                        .header("X-User-ID", finalUserId)
+                        .build();
+                return chain.filter(exchange.mutate().request(mutatedRequest).build());
+            }));
         }
+
         return chain.filter(exchange);
     }
 

@@ -1,74 +1,123 @@
-import React, { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
-import { getActivityDetail } from '../service/api';
-import { Box, Card, CardContent, Divider, Typography } from '@mui/material';
+import React, { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { getActivityDetail } from "../service/api";
+import {
+  Box,
+  CircularProgress,
+  Typography,
+  Paper,
+  List,
+  ListItem,
+  ListItemText,
+  Divider,
+} from "@mui/material";
 
 const ActivityDetail = () => {
   const { id } = useParams();
-  const [activity, setActivity] = useState(null);
   const [recommendation, setRecommendation] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchActivityDetail = async () => {
       try {
+        setLoading(true);
         const response = await getActivityDetail(id);
-        setActivity(response.data);
-        setRecommendation(response.data.recommendation);
+        const recommendationData = response.data;
+        setRecommendation(recommendationData);
+        setLoading(false);
       } catch (error) {
-        console.error(error);
+        console.error("Error fetching recommendation:", error);
+        setError(
+          "Recommendation not available yet. Please try again in a moment."
+        );
+        setLoading(false);
       }
-    }
+    };
 
-    fetchActivityDetail();
+    if (id) {
+      fetchActivityDetail();
+    }
   }, [id]);
 
-  if (!activity) {
-    return <Typography>Loading...</Typography>
+  if (loading) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
+        <CircularProgress />
+      </Box>
+    );
   }
+
+  if (error) {
+    return (
+      <Box sx={{ p: 4 }}>
+        <Typography color="error">{error}</Typography>
+      </Box>
+    );
+  }
+
+  if (!recommendation) {
+    return (
+      <Box sx={{ p: 4 }}>
+        <Typography>No recommendation data found.</Typography>
+      </Box>
+    );
+  }
+
   return (
-    <Box sx={{ maxWidth: 800, mx: 'auto', p: 2 }}>
-            <Card sx={{ mb: 2 }}>
-                <CardContent>
-                    <Typography variant="h5" gutterBottom>Activity Details</Typography>
-                    <Typography>Type: {activity.type}</Typography>
-                    <Typography>Duration: {activity.duration} minutes</Typography>
-                    <Typography>Calories Burned: {activity.caloriesBurned}</Typography>
-                    <Typography>Date: {new Date(activity.createdAt).toLocaleString()}</Typography>
-                </CardContent>
-            </Card>
+    <Box sx={{ p: 4 }}>
+      <Typography variant="h4" gutterBottom>
+        Activity Details & AI Recommendation
+      </Typography>
+      <Paper elevation={3} sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h5" gutterBottom>
+          Summary
+        </Typography>
+        <Typography variant="body1">
+          {recommendation.recommendations}
+        </Typography>
+      </Paper>
 
-            {recommendation && (
-                <Card>
-                    <CardContent>
-                        <Typography variant="h5" gutterBottom>AI Recommendation</Typography>
-                        <Typography variant="h6">Analysis</Typography>
-                        <Typography paragraph>{activity.recommendation}</Typography>
-                        
-                        <Divider sx={{ my: 2 }} />
-                        
-                        <Typography variant="h6">Improvements</Typography>
-                        {activity?.improvements?.map((improvement, index) => (
-                            <Typography key={index} paragraph>• {activity.improvements}</Typography>
-                        ))}
-                        
-                        <Divider sx={{ my: 2 }} />
-                        
-                        <Typography variant="h6">Suggestions</Typography>
-                        {activity?.suggestions?.map((suggestion, index) => (
-                            <Typography key={index} paragraph>• {suggestion}</Typography>
-                        ))}
-                        
-                        <Divider sx={{ my: 2 }} />
-                        
-                        <Typography variant="h6">Safety Guidelines</Typography>
-                        {activity?.safety?.map((safety, index) => (
-                            <Typography key={index} paragraph>• {safety}</Typography>
-                        ))}
-                    </CardContent>
-                </Card>
-            )}
-        </Box>
-  )
-}
+      <Paper elevation={3} sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h5" gutterBottom>
+          Improvements
+        </Typography>
+        <List>
+          {recommendation.improvements.map((item, index) => (
+            <ListItem key={index}>
+              <ListItemText primary={item} />
+            </ListItem>
+          ))}
+        </List>
+      </Paper>
 
-export default ActivityDetail
+      <Paper elevation={3} sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h5" gutterBottom>
+          Workout Suggestions
+        </Typography>
+        <List>
+          {recommendation.suggestions.map((item, index) => (
+            <ListItem key={index}>
+              <ListItemText primary={item} />
+            </ListItem>
+          ))}
+        </List>
+      </Paper>
+
+      <Paper elevation={3} sx={{ p: 3 }}>
+        <Typography variant="h5" gutterBottom>
+          Safety
+        </Typography>
+        <List>
+          {recommendation.safety.map((item, index) => (
+            <ListItem key={index}>
+              <ListItemText primary={item} />
+            </ListItem>
+          ))}
+        </List>
+      </Paper>
+    </Box>
+  );
+};
+
+export default ActivityDetail;

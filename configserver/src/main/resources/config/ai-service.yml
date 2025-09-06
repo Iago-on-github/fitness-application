@@ -30,5 +30,5 @@ rabbitmq:
 
 gemini:
   api:
-    url: https://generativelanguage.googleapis.com
-    key: AIzaSyCTVxp5Yha9ObsGcAOpez29PSM8o4Prvsk
+    url: <your-url-here>
+    key: <your-key-here>

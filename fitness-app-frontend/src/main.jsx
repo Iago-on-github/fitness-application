@@ -7,14 +7,16 @@ import App from "./App";
 import { AuthProvider } from "react-oauth2-code-pkce";
 import { authConfig } from "./authConfig";
 
-const root = ReactDOM.createRoot(document.getElementById("root"))
+import "./index.css";
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <AuthProvider
     authConfig={authConfig}
     loadingComponent={<div>Loading...</div>}
   >
     <Provider store={store}>
-      <App/>
-      </Provider>
+      <App />
+    </Provider>
   </AuthProvider>
 );
